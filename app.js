@@ -16,6 +16,7 @@ filters.innerHTML=cats.map(x=>`<button type="button" class="filter ${x===active?
 filters.addEventListener('click',e=>{const b=e.target.closest('button[data-cat]');if(!b)return;active=b.dataset.cat;expanded=active!=='Todos';filters.querySelectorAll('button').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});render();});
 document.getElementById('searchService').addEventListener('input',e=>{needle=fold(e.target.value).trim();if(needle)expanded=true;render();});
 more.addEventListener('click',()=>{expanded=!expanded;render();});
+document.getElementById('clearFilters').addEventListener('click',()=>{active='Todos';needle='';expanded=false;document.getElementById('searchService').value='';filters.querySelectorAll('button').forEach(b=>{const chosen=b.dataset.cat===active;b.classList.toggle('active',chosen);b.setAttribute('aria-pressed',String(chosen))});render();document.getElementById('searchService').focus()});
 function render(){
  const results=services.filter(s=>(active==='Todos'||s.category===active)&&(!needle||fold(s.name+' '+s.category+' '+s.description).includes(needle)));
  const shown=expanded?results:results.slice(0,6);
@@ -45,7 +46,23 @@ window.addEventListener("bn:catalog-updated",e=>{
 });
 const select=document.getElementById('serviceSelect');services.forEach(s=>{const o=document.createElement('option');o.textContent=s.name;o.value=s.name;select.append(o)});
 const date=document.getElementById('preferredDate');function updateDateMin(){const today=new Date();date.min=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-')}updateDateMin();date.addEventListener('focus',updateDateMin);
-document.getElementById('bookingForm').addEventListener('submit',e=>{e.preventDefault();if(!select.value){select.focus();return;}let dateText=date.value?(' Mi día preferido es '+date.value+'.'):'';let name=document.getElementById('bookingName').value.trim();let msg=`Hola, quisiera consultar disponibilidad para ${select.value}.${dateText}${name?' Mi nombre es '+name+'.':''} Muchas gracias.`;window.open(wa(msg),'_blank','noopener,noreferrer')});
+const bookingForm=document.getElementById('bookingForm'),recovery=document.getElementById('bookingRecovery'),fallback=document.getElementById('bookingFallback');
+const floatingContact=document.querySelector('.floating');
+if(typeof IntersectionObserver==='function'&&floatingContact){
+ new IntersectionObserver(entries=>{floatingContact.hidden=entries[0].isIntersecting},{threshold:0}).observe(bookingForm);
+}
+const clearBookingRecovery=()=>{recovery.hidden=true;fallback.removeAttribute('href')};
+bookingForm.addEventListener('input',clearBookingRecovery);
+bookingForm.addEventListener('change',clearBookingRecovery);
+bookingForm.addEventListener('submit',e=>{
+ e.preventDefault();if(!select.value){select.focus();return;}
+ const parts=date.value.split('-').map(Number);
+ const day=date.value?new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',year:'numeric'}).format(new Date(parts[0],parts[1]-1,parts[2],12)):'';
+ const name=document.getElementById('bookingName').value.trim();
+ const msg=`Hola, quisiera consultar disponibilidad para ${select.value}.${day?' Mi día preferido es '+day+'.':''}${name?' Mi nombre es '+name+'.':''} Muchas gracias.`;
+ const link=wa(msg);fallback.href=link;recovery.hidden=false;
+ window.open(link,'_blank','noopener,noreferrer');
+});
 const grid=document.getElementById('galleryGrid');grid.innerHTML=gallery.map((item,i)=>`<button type="button" class="gallery-btn" data-idx="${i}" aria-label="Ampliar: ${esc(item.title)}"><img loading="lazy" decoding="async" width="720" height="1280" alt="${esc(item.alt)}" src="${photoData[item.photo]}"></button>`).join('');
 const lb=document.getElementById('lightbox'),lbImg=document.getElementById('lbImage'),lbCap=document.getElementById('lbCaption');let idx=0,priorFocus=null;
 function sizeLightboxPhoto(){
