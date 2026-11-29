@@ -147,6 +147,12 @@ try{
             throw new Error(engine+' '+width+'px catálogo sin render: '+JSON.stringify({state,errors,failedRequests,original:error.message}));
           }
           assert.equal(await page.locator('#serviceList .service').count(),6,'Debe mostrar seis tarjetas iniciales');
+          await page.locator('#filters button[data-cat="Pestañas y cejas"]').click();
+          await page.locator('#searchService').fill('inventadoxyz');
+          await page.locator('#clearFilters').click();
+          assert.equal(await page.locator('#searchService').inputValue(),'');
+          assert.equal(await page.locator('#filters button[data-cat="Todos"]').getAttribute('aria-pressed'),'true');
+          assert.equal(await page.locator('#serviceList .service').count(),6,'Limpiar recupera catálogo inicial');
           // En GitHub Pages las rutas antiguas devuelven 404 y el navegador
           // recupera el catálogo de la portada sin mostrar otra landing.
           if(engine==='chromium'&&width===375){
@@ -249,8 +255,34 @@ try{
           assert(!(await scheme.isVisible()),'Esquema oculto al volver al mapa');
           await page.locator('#serviceSelect').selectOption({index:1});
           await page.locator('#bookingName').fill('Prueba');
+          await page.locator('#preferredDate').fill('2030-12-15');
           await page.locator('#bookingForm button[type=submit]').click();
           const wa=await page.evaluate(()=>window.__opened.at(-1));
+          assert(decodeURIComponent(wa).includes('15 de diciembre de 2030'),'Fecha legible sin desplazamiento de zona horaria');
+          assert.equal(await page.locator('#bookingFallback').getAttribute('href'),wa);
+          assert(await page.locator('#bookingFallback').isVisible(),'Enlace alternativo visible incluso si window.open devuelve null');
+          await page.locator('#bookingName').fill('Otra persona');
+          assert(!(await page.locator('#bookingFallback').isVisible()),'Ocultar consulta anterior al editar datos');
+          if(engine==='chromium'&&width===375){
+            const emit=async mode=>page.evaluate(mode=>{
+              const rows=window.INITIAL_SERVICES.map(s=>({id:s.id,name:s.name,duration:s.duration,description:s.description,price_clp:s.price==='Consultar'?null:Number(s.price.replaceAll('.',''))}));
+              const payload=mode==='partial'?rows.slice(1):mode==='empty'?[]:mode==='invalid'?[{...rows[0],name:'Servicio ajeno'}]:rows;
+              window.dispatchEvent(new CustomEvent('bn:catalog-updated',{detail:payload}));
+            },mode);
+            const original=await page.locator('#serviceSelect option').count();
+            await emit('partial');
+            assert.equal(await page.locator('#serviceSelect option').count(),original-1);
+            assert.match(await page.locator('#catalogTotal').textContent(),/26 servicios/);
+            await emit('invalid');
+            assert.equal(await page.locator('#serviceSelect option').count(),original-1,'No reemplazar catálogo por identidad ajena');
+            await emit('empty');
+            assert.equal(await page.locator('#serviceList .service').count(),0);
+            assert(await page.locator('#serviceSelect').isDisabled());
+            assert(await page.locator('#bookingForm button[type=submit]').isDisabled());
+            await emit('all');
+            assert.equal(await page.locator('#serviceSelect option').count(),original);
+            assert(!(await page.locator('#serviceSelect').isDisabled()));
+          }
           assert(wa.startsWith('https://wa.me/56930912644?text='),'Consulta abre WhatsApp');
           assert(decodeURIComponent(wa).includes('Prueba'),'Conserva nombre en consulta');
           assert.deepEqual(errors,[],'Sin excepciones de JavaScript');
