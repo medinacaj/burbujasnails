@@ -33,3 +33,7 @@
 
 ## Arquitectura OnePage — decisión 2026-11-01
 Se retiran las páginas promocionales `/servicios.html` y `/cejas-concepcion.html` y se concentra catálogo y precios en `/#servicios`. Enlaces, sitemap, pruebas y empaquetado se ajustan. Quedan pendientes redirecciones HTTP 301 desde Cloudflare u otro proveedor con permisos y verificación de indexación; GitHub Pages no las proporciona por sí mismo. El panel Supabase sigue desconectado.
+
+## 29-11-2026 — recuperación parcial y verificable del PR #35
+
+Se conserva #35 y su rama. Se recuperan únicamente la seguridad de sesión del panel de precios y sus pruebas en `codex/recuperar-gestion-precios-35-20261129`: cierre local remoto de sesión, bloqueo al recibir 401/403, protección de guardado y descarte de respuestas de otra sesión. `gestion.js`, `gestion.html` y `tests/gestion-precios.mjs` coincidían por blob con la base original y se recuperaron byte a byte de #35 (incluida versión de caché). Se aisló `smokeGestion` de las pruebas de navegador y se exigió realmente una respuesta de logout local, evitando la aserción vacía. Último commit de código `9cff766503bcaba2db52b3e63685905911491817`. No se activa Supabase ni se cambia catálogo, tarifas o fotos. El backend de navegador es sintético; CI de la nueva rama pendiente; sin pruebas locales ni despliegue. Siguiente: revisar CI de esta rama y después recuperar los cambios de catálogo/WhatsApp de #35 sobre el HTML/JS actual, sin restaurar archivos obsoletos ni publicar credenciales.
