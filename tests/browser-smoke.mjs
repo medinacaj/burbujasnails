@@ -88,7 +88,10 @@ async function smokeGestion(browser){
       await page.locator('#token').fill('123456');
       await page.locator('#verify-code').click();
     };
+    const deniedLogout=page.waitForResponse(response=>new URL(response.url()).pathname==='/auth/v1/logout'&&response.request().method()==='POST');
     await signIn();
+    await deniedLogout;
+    assert.equal(logoutUrls.length,1,'Una cuenta sin rol revoca su sesión');
     await page.waitForFunction(()=>document.querySelector('#status')?.textContent?.includes('no tiene autorización'));
     assert(!(await page.locator('#workspace').isVisible()),'Una cuenta sin rol no puede abrir editor');
     assert.equal(patches.length,0,'Una cuenta sin rol no puede editar');
@@ -104,13 +107,13 @@ async function smokeGestion(browser){
     assert.equal(patches[0].headers.authorization,'Bearer fake_test_access_token');
     denyWrite=true;
     await page.locator('#price').fill('12000');
-    const logoutResponse=page.waitForResponse(response=>new URL(response.url()).pathname==='/auth/v1/logout');
+    const logoutResponse=page.waitForResponse(response=>new URL(response.url()).pathname==='/auth/v1/logout'&&response.request().method()==='POST');
     await page.locator('#save').click();
     await logoutResponse;
     await page.locator('#workspace').waitFor({state:'hidden'});
     assert(await page.locator('#login').isVisible(),'Denegación 401 debe bloquear el editor');
     assert.match(await page.locator('#status').innerText(),/Sesión vencida o permisos revocados/);
-    assert(logoutUrls.length===1&&logoutUrls.every(url=>url.endsWith('/auth/v1/logout?scope=local')),'Logout debe revocar solo sesión local');
+    assert(logoutUrls.length===2&&logoutUrls.every(url=>url.endsWith('/auth/v1/logout?scope=local')),'Logout debe revocar solo sesión local');
     console.log('OK administración simulada: sin configuración, OTP no admin, rol admin, edición y revocación 401');
   }finally{await context.close()}
 }
