@@ -41,3 +41,7 @@ Se conserva #35 y su rama. Se recuperan únicamente la seguridad de sesión del 
 ### 29-11-2026 — integración confirmada de seguridad del panel
 
 #41 fusionado en `master` como `3470a3dfd5a85f542dac94e5423ab54fd0325628`, HEAD `084d026ce6f001a04cc5fe2c67d6cd65a853f6ba`. Primer run 46235710816: estático success, navegador failure por contar solo un logout; una cuenta sin rol ya revoca su sesión y 401 fuerza una segunda revocación. El test espera ambos POST y CI 46235869758 success (static-security y Chromium/Firefox/WebKit). Sin verificación del hosting ni activación Supabase. #35 permanece abierto: catálogo, WhatsApp, estilos y workflows aún divergentes. Siguiente: reconciliar esos cambios contra master actual y verificar CI. El formulario Codex se reubica sobre esta base.
+
+## 29-11-2026 — recuperación de filtros y consulta WhatsApp (#35)
+
+Sobre master `8ead6e0cbf9b637fadd7259cfd8eb8fe6017f4ef`: recuperar limpieza de filtros, categorías móviles y enlace alternativo de consulta (fecha es-CL; se invalida al editar campos; acceso flotante no tapa formulario). Se conserva galería, catálogo de 27 servicios, precios actuales, CSP y Supabase deshabilitado. Se incorporan aserciones de regresión a la suite existente y se actualizan versiones de recursos por blob Git. Rama `codex/recuperar-catalogo-whatsapp-35-20261129`; CI y navegador pendientes, sin despliegue. Siguiente: validar suites completas, revisar el cambio de catálogo remoto y workflows de #35 por separado sin deshacer controles actuales.
