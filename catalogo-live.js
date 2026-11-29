@@ -14,14 +14,15 @@
   if(!result.ok)throw Error("Error de lectura de Supabase");
   return result.json()
  }).then(rows=>{
-  if(!Array.isArray(rows)||rows.length!==27||new Set(rows.map(s=>s.id)).size!==27)
-    throw Error("Catálogo remoto incompleto");
-  const valid=rows.every(s=>/^s\d{2}$/.test(s.id)&&
-   (s.price_clp===null||(Number.isInteger(s.price_clp)&&s.price_clp>=0&&s.price_clp<=2000000))&&
-   typeof s.name==="string"&&typeof s.duration==="string"&&typeof s.description==="string");
-  if(!valid)throw Error("Catálogo remoto inválido");
+  const originals=new Map((Array.isArray(window.INITIAL_SERVICES)?window.INITIAL_SERVICES:[]).map(s=>[s.id,s]));
+  if(!(Array.isArray(rows)&&originals.size===27&&rows.length<=originals.size&&
+    rows.every(r=>r&&originals.has(r.id)&&originals.get(r.id).name===r.name&&
+      (r.price_clp===null||(Number.isInteger(r.price_clp)&&r.price_clp>=0&&r.price_clp<=2000000))&&
+      typeof r.duration==='string'&&r.duration.trim().length>0&&r.duration.length<=60&&
+      typeof r.description==='string'&&r.description.length<=1200)&&
+    new Set(rows.map(r=>r.id)).size===rows.length))throw Error("Catálogo remoto inválido");
   window.dispatchEvent(new CustomEvent("bn:catalog-updated",{detail:rows}));
-  show("current","Precios obtenidos del catálogo en línea. Confirma el valor final al reservar.");
+  show("current",rows.length?"Precios obtenidos del catálogo en línea. Confirma el valor final al reservar.":"El catálogo en línea no tiene servicios activos en este momento.");
   // La portada OnePage renderiza el catálogo mediante app.js.
   // No se mantienen páginas comerciales duplicadas.
  }).catch(()=>{

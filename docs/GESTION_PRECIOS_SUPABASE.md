@@ -32,3 +32,6 @@ node tests/gestion-precios.mjs
 node --check gestion.js
 node --check catalogo-live.js
 bash build.sh
+
+### Contrato de lectura activa (candidato #44)
+La base inicial conserva las 27 identidades. La lectura pública filtrada por `is_active` puede devolver entre 0 y 27: rechazar IDs/nombres desconocidos, duplicados, precio/duración/descripción fuera de contrato; nunca anunciar datos vigentes ante una respuesta inválida. Una respuesta vacía válida bloquea selección y consulta específica sin inventar disponibilidad. El HTML/JSON-LD versionado permanece estático y deberá reconciliarse antes de activar Supabase. Sin activación, cambios de datos ni proveedor nuevo.

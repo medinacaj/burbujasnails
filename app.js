@@ -22,29 +22,36 @@ function render(){
  const shown=expanded?results:results.slice(0,6);
  count.textContent=`${results.length} ${results.length===1?'servicio':'servicios'} ${active==='Todos'?'en nuestro catálogo':'en '+active}`;
  categoryNote.hidden=active==='Todos';categoryNote.textContent=categoryIntros[active]||'';
- serviceList.innerHTML=shown.length?shown.map(s=>`<article class="service"><button class="service-top" aria-expanded="false" type="button"><span class="service-icon" aria-hidden="true">${colorIcons[s.category]||'✦'}</span><span class="service-info"><span class="service-title">${esc(s.name)} ${s.popular?'✦':''}</span><span class="service-sub">${esc(s.duration)}</span></span><span class="price">${s.price==='Consultar'?'Consultar':'$'+esc(s.price)}</span><span class="service-plus" aria-hidden="true">+</span></button><div class="service-body"><p>${esc(s.description)}</p><a href="${wa('Hola, quisiera consultar por '+s.name+' en Burbujas Nails')}" target="_blank" rel="noopener noreferrer">Consultar este servicio por WhatsApp ↗</a></div></article>`).join(''):'<p class="catalog-empty" role="status">No encontramos servicios que coincidan. Prueba con otra palabra o selecciona otra categoría.</p>';
+ serviceList.innerHTML=shown.length?shown.map(s=>`<article class="service"><button class="service-top" aria-expanded="false" type="button"><span class="service-icon" aria-hidden="true">${colorIcons[s.category]||'✦'}</span><span class="service-info"><span class="service-title">${esc(s.name)} ${s.popular?'✦':''}</span><span class="service-sub">${esc(s.duration)}</span></span><span class="price">${s.price==='Consultar'?'Consultar':'$'+esc(s.price)}</span><span class="service-plus" aria-hidden="true">+</span></button><div class="service-body"><p>${esc(s.description)}</p><a href="${wa('Hola, quisiera consultar por '+s.name+' en Burbujas Nails')}" target="_blank" rel="noopener noreferrer">Consultar este servicio por WhatsApp ↗</a></div></article>`).join(''):`<p class="catalog-empty" role="status">${services.length?'No encontramos servicios que coincidan. Prueba con otra palabra o selecciona otra categoría.':'No hay servicios disponibles en el catálogo en este momento. Puedes consultar al estudio por WhatsApp.'}</p>`;
  serviceList.querySelectorAll('.service-top').forEach(b=>b.addEventListener('click',()=>{let card=b.closest('.service');let opening=!card.classList.contains('is-open');card.classList.toggle('is-open',opening);b.setAttribute('aria-expanded',String(opening))}));
  more.style.display=results.length<=6?'none':'block';more.textContent=expanded?'Mostrar menos ↑':`Ver los ${results.length} servicios ↘`;
 }
 render();
-/* Actualización remota opcional, validada contra los 27 servicios originales. */
+const originals=new Map(services.map(s=>[s.id,{...s}]));
+const select=document.getElementById('serviceSelect');
+function updateServiceSelect(){
+ const previous=select.value;
+ select.replaceChildren(new Option('Selecciona un servicio',''));
+ services.forEach(s=>select.add(new Option(s.name,s.name)));
+ select.value=services.some(s=>s.name===previous)?previous:'';
+ select.disabled=services.length===0;
+ document.querySelector('#bookingForm button[type=submit]').disabled=services.length===0;
+}
+updateServiceSelect();
+/* El backend puede retirar servicios activos, incluso todos; nunca cambiar identidades. */
 window.addEventListener("bn:catalog-updated",e=>{
- const remote=e.detail;if(!Array.isArray(remote)||remote.length!==27)return;
- const byId=new Map(remote.map(s=>[s.id,s]));
- if(services.some(s=>!byId.has(s.id)||byId.get(s.id).name!==s.name))return;
- for(const s of services){
-  const d=byId.get(s.id);
-  if(d.price_clp!==null&&(!Number.isInteger(d.price_clp)||d.price_clp<0||d.price_clp>2000000))return;
- }
- for(const s of services){
-  const d=byId.get(s.id);
-  s.price=d.price_clp===null?"Consultar":new Intl.NumberFormat("es-CL").format(d.price_clp);
-  if(typeof d.duration==="string")s.duration=d.duration;
-  if(typeof d.description==="string")s.description=d.description;
- }
- render();
+ const rows=e.detail;
+ if(!(Array.isArray(rows)&&originals.size===27&&rows.length<=originals.size&&
+    rows.every(r=>r&&originals.has(r.id)&&originals.get(r.id).name===r.name&&
+      (r.price_clp===null||(Number.isInteger(r.price_clp)&&r.price_clp>=0&&r.price_clp<=2000000))&&
+      typeof r.duration==='string'&&r.duration.trim().length>0&&r.duration.length<=60&&
+      typeof r.description==='string'&&r.description.length<=1200)&&
+    new Set(rows.map(r=>r.id)).size===rows.length))return;
+ const updated=rows.map(r=>({...originals.get(r.id),price:r.price_clp===null?'Consultar':new Intl.NumberFormat('es-CL').format(r.price_clp),duration:r.duration,description:r.description}));
+ services.splice(0,services.length,...updated);
+ document.getElementById('catalogTotal').textContent=`${services.length} ${services.length===1?'servicio disponible':'servicios disponibles'} en catálogo`;
+ render();updateServiceSelect();clearBookingRecovery();
 });
-const select=document.getElementById('serviceSelect');services.forEach(s=>{const o=document.createElement('option');o.textContent=s.name;o.value=s.name;select.append(o)});
 const date=document.getElementById('preferredDate');function updateDateMin(){const today=new Date();date.min=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-')}updateDateMin();date.addEventListener('focus',updateDateMin);
 const bookingForm=document.getElementById('bookingForm'),recovery=document.getElementById('bookingRecovery'),fallback=document.getElementById('bookingFallback');
 const floatingContact=document.querySelector('.floating');

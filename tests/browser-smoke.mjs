@@ -263,6 +263,26 @@ try{
           assert(await page.locator('#bookingFallback').isVisible(),'Enlace alternativo visible incluso si window.open devuelve null');
           await page.locator('#bookingName').fill('Otra persona');
           assert(!(await page.locator('#bookingFallback').isVisible()),'Ocultar consulta anterior al editar datos');
+          if(engine==='chromium'&&width===375){
+            const emit=async mode=>page.evaluate(mode=>{
+              const rows=window.INITIAL_SERVICES.map(s=>({id:s.id,name:s.name,duration:s.duration,description:s.description,price_clp:s.price==='Consultar'?null:Number(s.price.replaceAll('.',''))}));
+              const payload=mode==='partial'?rows.slice(1):mode==='empty'?[]:mode==='invalid'?[{...rows[0],name:'Servicio ajeno'}]:rows;
+              window.dispatchEvent(new CustomEvent('bn:catalog-updated',{detail:payload}));
+            },mode);
+            const original=await page.locator('#serviceSelect option').count();
+            await emit('partial');
+            assert.equal(await page.locator('#serviceSelect option').count(),original-1);
+            assert.match(await page.locator('#catalogTotal').textContent(),/26 servicios/);
+            await emit('invalid');
+            assert.equal(await page.locator('#serviceSelect option').count(),original-1,'No reemplazar catálogo por identidad ajena');
+            await emit('empty');
+            assert.equal(await page.locator('#serviceList .service').count(),0);
+            assert(await page.locator('#serviceSelect').isDisabled());
+            assert(await page.locator('#bookingForm button[type=submit]').isDisabled());
+            await emit('all');
+            assert.equal(await page.locator('#serviceSelect option').count(),original);
+            assert(!(await page.locator('#serviceSelect').isDisabled()));
+          }
           assert(wa.startsWith('https://wa.me/56930912644?text='),'Consulta abre WhatsApp');
           assert(decodeURIComponent(wa).includes('Prueba'),'Conserva nombre en consulta');
           assert.deepEqual(errors,[],'Sin excepciones de JavaScript');
