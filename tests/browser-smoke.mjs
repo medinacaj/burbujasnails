@@ -147,6 +147,12 @@ try{
             throw new Error(engine+' '+width+'px catálogo sin render: '+JSON.stringify({state,errors,failedRequests,original:error.message}));
           }
           assert.equal(await page.locator('#serviceList .service').count(),6,'Debe mostrar seis tarjetas iniciales');
+          await page.locator('#filters button[data-cat="Pestañas y cejas"]').click();
+          await page.locator('#searchService').fill('inventadoxyz');
+          await page.locator('#clearFilters').click();
+          assert.equal(await page.locator('#searchService').inputValue(),'');
+          assert.equal(await page.locator('#filters button[data-cat="Todos"]').getAttribute('aria-pressed'),'true');
+          assert.equal(await page.locator('#serviceList .service').count(),6,'Limpiar recupera catálogo inicial');
           // En GitHub Pages las rutas antiguas devuelven 404 y el navegador
           // recupera el catálogo de la portada sin mostrar otra landing.
           if(engine==='chromium'&&width===375){
@@ -249,8 +255,14 @@ try{
           assert(!(await scheme.isVisible()),'Esquema oculto al volver al mapa');
           await page.locator('#serviceSelect').selectOption({index:1});
           await page.locator('#bookingName').fill('Prueba');
+          await page.locator('#preferredDate').fill('2030-12-15');
           await page.locator('#bookingForm button[type=submit]').click();
           const wa=await page.evaluate(()=>window.__opened.at(-1));
+          assert(decodeURIComponent(wa).includes('15 de diciembre de 2030'),'Fecha legible sin desplazamiento de zona horaria');
+          assert.equal(await page.locator('#bookingFallback').getAttribute('href'),wa);
+          assert(await page.locator('#bookingFallback').isVisible(),'Enlace alternativo visible incluso si window.open devuelve null');
+          await page.locator('#bookingName').fill('Otra persona');
+          assert(!(await page.locator('#bookingFallback').isVisible()),'Ocultar consulta anterior al editar datos');
           assert(wa.startsWith('https://wa.me/56930912644?text='),'Consulta abre WhatsApp');
           assert(decodeURIComponent(wa).includes('Prueba'),'Conserva nombre en consulta');
           assert.deepEqual(errors,[],'Sin excepciones de JavaScript');
